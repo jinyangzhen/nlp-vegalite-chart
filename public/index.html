@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLP to Vega-Lite Chart Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 30px;
+        }
+        
+        .query-section {
+            margin-bottom: 30px;
+        }
+        
+        .query-input-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .query-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .query-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .query-button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .query-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .query-button:active {
+            transform: translateY(0);
+        }
+        
+        .examples {
+            margin-top: 20px;
+        }
+        
+        .examples h3 {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .examples-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .example-chip {
+            padding: 8px 15px;
+            background: #f5f5f5;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .example-chip:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .chart-section {
+            display: none;
+        }
+        
+        .chart-section.active {
+            display: block;
+        }
+        
+        .interpretation {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        
+        .interpretation h3 {
+            font-size: 1rem;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .interpretation p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            min-height: 400px;
+        }
+        
+        .data-section {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .data-section.active {
+            display: block;
+        }
+        
+        .data-table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .data-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        .data-table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            display: none;
+            background: #fee;
+            border-left: 4px solid #c33;
+            padding: 15px 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .error.active {
+            display: block;
+        }
+        
+        .error h3 {
+            color: #c33;
+            margin-bottom: 5px;
+        }
+        
+        .error p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 NLP to Vega-Lite Chart Generator</h1>
+            <p>Describe your data visualization needs in plain English and watch the magic happen!</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="query-section">
+                <label for="query-input" style="font-size: 1.1rem; font-weight: 600; color: #333;">
+                    Enter your query:
+                </label>
+                <div class="query-input-container">
+                    <input 
+                        type="text" 
+                        id="query-input" 
+                        class="query-input" 
+                        placeholder="e.g., Create a bar chart showing sales by region from the sales table"
+                    />
+                    <button class="query-button" onclick="generateChart()">Generate Chart</button>
+                </div>
+                
+                <div class="examples">
+                    <h3>Try these examples:</h3>
+                    <div class="examples-list">
+                        <span class="example-chip" onclick="setQuery('Create a bar chart showing sales by region')">Bar chart by region</span>
+                        <span class="example-chip" onclick="setQuery('Show me a line chart of monthly revenue')">Line chart trend</span>
+                        <span class="example-chip" onclick="setQuery('Create a scatter plot of price vs quantity')">Scatter plot</span>
+                        <span class="example-chip" onclick="setQuery('Show the average rating by category')">Average by category</span>
+                        <span class="example-chip" onclick="setQuery('Create a pie chart of sales distribution')">Pie chart</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing your request...</p>
+            </div>
+            
+            <div class="error" id="error">
+                <h3>Error</h3>
+                <p id="error-message"></p>
+            </div>
+            
+            <div class="chart-section" id="chart-section">
+                <div class="interpretation">
+                    <h3>Interpretation:</h3>
+                    <p id="interpretation-text"></p>
+                </div>
+                <div class="chart-container" id="chart"></div>
+            </div>
+            
+            <div class="data-section" id="data-section">
+                <h3 style="margin-bottom: 15px;">Data:</h3>
+                <div class="data-table-container">
+                    <table class="data-table" id="data-table">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/query';
+
+        function setQuery(query) {
+            document.getElementById('query-input').value = query;
+        }
+
+        async function generateChart() {
+            const query = document.getElementById('query-input').value.trim();
+            
+            if (!query) {
+                showError('Please enter a query');
+                return;
+            }
+
+            hideError();
+            hideChart();
+            hideData();
+            showLoading();
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ naturalLanguageQuery: query })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Failed to generate chart');
+                }
+
+                const result = await response.json();
+                
+                hideLoading();
+                displayChart(result);
+                displayData(result.data);
+            } catch (error) {
+                hideLoading();
+                showError(error.message || 'Failed to generate chart');
+            }
+        }
+
+        function displayChart(result) {
+            document.getElementById('interpretation-text').textContent = result.interpretation;
+            document.getElementById('chart-section').classList.add('active');
+            
+            vegaEmbed('#chart', result.vegaLiteSpec, {
+                actions: true,
+                renderer: 'svg'
+            }).catch(console.error);
+        }
+
+        function displayData(data) {
+            if (!data || data.length === 0) return;
+
+            const table = document.getElementById('data-table');
+            const thead = table.querySelector('thead');
+            const tbody = table.querySelector('tbody');
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            const columns = Object.keys(data[0]);
+            
+            const headerRow = document.createElement('tr');
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.textContent = row[col];
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('data-section').classList.add('active');
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error').classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.remove('active');
+        }
+
+        function hideChart() {
+            document.getElementById('chart-section').classList.remove('active');
+        }
+
+        function hideData() {
+            document.getElementById('data-section').classList.remove('active');
+        }
+
+        document.getElementById('query-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                generateChart();
+            }
+        });
+    </script>
+</body>
+</html>
